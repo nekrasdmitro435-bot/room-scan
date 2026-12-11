@@ -307,6 +307,11 @@ enum ScanExporter {
 
 // MARK: - Share sheet
 
+struct SharePayload: Identifiable {
+    let id = UUID()
+    let items: [URL]
+}
+
 struct ActivityView: UIViewControllerRepresentable {
 
     let items: [Any]

@@ -19,8 +19,7 @@ struct Scene3DView: View {
 
     @State private var mode: DisplayMode = .points
     @State private var autoRotate = true
-    @State private var showShare = false
-    @State private var shareItems: [URL] = []
+    @State private var sharePayload: SharePayload?
     @State private var shareFailed = false
     @State private var isMeasuring = false
     @State private var isWalking = false
@@ -71,8 +70,8 @@ struct Scene3DView: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.82), value: mode)
         .animation(.easeInOut(duration: 0.25), value: isMeasuring)
         .animation(.easeInOut(duration: 0.25), value: isWalking)
-        .sheet(isPresented: $showShare) {
-            ActivityView(items: shareItems)
+        .sheet(item: $sharePayload) { payload in
+            ActivityView(items: payload.items)
         }
         .alert("Couldn't export this scan", isPresented: $shareFailed) {
             Button("OK", role: .cancel) {}
@@ -380,8 +379,9 @@ struct Scene3DView: View {
 
     private func share() {
         do {
-            shareItems = try ScanExporter.write(snapshot)
-            showShare = true
+            let items = try ScanExporter.write(snapshot)
+            guard !items.isEmpty else { shareFailed = true; return }
+            sharePayload = SharePayload(items: items)
         } catch {
             shareFailed = true
         }

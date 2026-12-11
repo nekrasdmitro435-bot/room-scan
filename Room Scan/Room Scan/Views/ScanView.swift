@@ -38,9 +38,8 @@ struct ScanView: View {
     @EnvironmentObject private var library: ScanLibrary
 
     @State private var showModel = false
-    @State private var showShare = false
+    @State private var sharePayload: SharePayload?
     @State private var showLibrary = false
-    @State private var shareItems: [URL] = []
     @State private var shareFailed = false
     @State private var sweep = false
     @State private var justSaved = false
@@ -67,8 +66,8 @@ struct ScanView: View {
                 Scene3DView(snapshot: snapshot)
             }
         }
-        .sheet(isPresented: $showShare) {
-            ActivityView(items: shareItems)
+        .sheet(item: $sharePayload) { payload in
+            ActivityView(items: payload.items)
         }
         .sheet(isPresented: $showLibrary) {
             LibraryView()
@@ -607,8 +606,9 @@ struct ScanView: View {
     private func share() {
         guard let snapshot = engine.snapshot else { return }
         do {
-            shareItems = try ScanExporter.write(snapshot)
-            showShare = true
+            let items = try ScanExporter.write(snapshot)
+            guard !items.isEmpty else { shareFailed = true; return }
+            sharePayload = SharePayload(items: items)
         } catch {
             shareFailed = true
         }

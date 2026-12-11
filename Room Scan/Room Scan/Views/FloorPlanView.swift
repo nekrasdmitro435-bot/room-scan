@@ -188,8 +188,7 @@ struct FloorPlanView: View {
     var title: String?
 
     @Environment(\.dismiss) private var dismiss
-    @State private var showShare = false
-    @State private var shareItems: [URL] = []
+    @State private var sharePayload: SharePayload?
 
     private var plan: FloorPlan { PlanBuilder.build(from: snapshot) }
 
@@ -200,8 +199,8 @@ struct FloorPlanView: View {
             header
         }
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $showShare) {
-            ActivityView(items: shareItems)
+        .sheet(item: $sharePayload) { payload in
+            ActivityView(items: payload.items)
         }
     }
 
@@ -325,9 +324,12 @@ struct FloorPlanView: View {
             .appendingPathComponent("RoomScan-plan-\(stamp).png")
 
         if let uiImage = renderer.uiImage, let data = uiImage.pngData() {
-            try? data.write(to: url, options: .atomic)
-            shareItems = [url]
-            showShare = true
+            do {
+                try data.write(to: url, options: .atomic)
+                sharePayload = SharePayload(items: [url])
+            } catch {
+                // Failed to write PNG; do not present an empty share sheet.
+            }
         }
     }
 }
