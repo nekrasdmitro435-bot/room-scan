@@ -1,0 +1,80 @@
+name: Build & Test Room Scan (iPhone 15)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  test-simulator:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16+
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_16*.app /Applications/Xcode.app 2>/dev/null | head -n 1)
+          echo "Using Xcode: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Run Unit Tests on iOS Simulator
+        run: |
+          DEST=$(xcrun simctl list devices available | grep -m1 "iPhone 15" | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/' || true)
+          if [ -n "$DEST" ]; then
+            xcodebuild \
+              -project "Room Scan/Room Scan.xcodeproj" \
+              -scheme "Room Scan" \
+              -destination "platform=iOS Simulator,id=$DEST" \
+              test
+          else
+            xcodebuild \
+              -project "Room Scan/Room Scan.xcodeproj" \
+              -scheme "Room Scan" \
+              -destination "generic/platform=iOS Simulator" \
+              build-for-testing
+          fi
+
+  build-ipa:
+    runs-on: macos-15
+    needs: test-simulator
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16+
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_16*.app /Applications/Xcode.app 2>/dev/null | head -n 1)
+          echo "Using Xcode: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Build unsigned iOS app (Release)
+        run: |
+          xcodebuild \
+            -project "Room Scan/Room Scan.xcodeproj" \
+            -scheme "Room Scan" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package RoomScan.ipa
+        run: |
+          mkdir -p Payload
+          cp -R "build/Build/Products/Release-iphoneos/Room Scan.app" Payload/
+          zip -r -y RoomScan.ipa Payload
+          ls -lh RoomScan.ipa
+
+      - name: Upload RoomScan.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoomScan-iPhone15-IPA
+          path: RoomScan.ipa
+          retention-days: 14
