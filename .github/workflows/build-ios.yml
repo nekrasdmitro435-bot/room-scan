@@ -13,16 +13,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode 16+
+      - name: Show default Xcode & SDKs
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_16*.app /Applications/Xcode.app 2>/dev/null | head -n 1)
-          echo "Using Xcode: $XCODE_APP"
-          sudo xcode-select -s "$XCODE_APP"
+          xcode-select -p
           xcodebuild -version
+          xcodebuild -showsdks
 
       - name: Run Unit Tests on iOS Simulator
         run: |
-          DEST=$(xcrun simctl list devices available | grep -m1 "iPhone 15" | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/' || true)
+          xcrun simctl list devices available
+          DEST=$(xcrun simctl list devices available | grep -E "iPhone (15|16|17)" | head -n 1 | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/' || true)
+          if [ -z "$DEST" ]; then
+            DEST=$(xcrun simctl list devices available | grep "iPhone" | head -n 1 | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/' || true)
+          fi
+          echo "Selected Simulator UDID: $DEST"
           if [ -n "$DEST" ]; then
             xcodebuild \
               -project "Room Scan/Room Scan.xcodeproj" \
@@ -45,11 +49,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode 16+
+      - name: Show default Xcode
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_16*.app /Applications/Xcode.app 2>/dev/null | head -n 1)
-          echo "Using Xcode: $XCODE_APP"
-          sudo xcode-select -s "$XCODE_APP"
+          xcode-select -p
           xcodebuild -version
 
       - name: Build unsigned iOS app (Release)
