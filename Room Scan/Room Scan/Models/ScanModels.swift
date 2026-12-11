@@ -38,7 +38,7 @@ enum ScanMode: String, Equatable, Codable {
 
 // MARK: - Surface classification
 
-enum ScanCategory: String, CaseIterable, Hashable {
+enum ScanCategory: String, CaseIterable, Hashable, Codable {
     case floor
     case wall
     case ceiling
